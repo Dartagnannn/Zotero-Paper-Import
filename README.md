@@ -23,9 +23,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/zotero-paper-import-workflow-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/zotero-paper-import-workflow-light.png">
-    <img alt="Zotero Paper Import workflow" src="assets/zotero-paper-import-workflow-light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/zotero-paper-import-workflow-en-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/zotero-paper-import-workflow-en-light.png">
+    <img alt="Zotero Paper Import workflow" src="assets/zotero-paper-import-workflow-en-light.png" width="100%">
   </picture>
 </p>
 
