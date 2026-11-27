@@ -1,0 +1,4 @@
+interface:
+  display_name: "论文查找与 Zotero 归档"
+  short_description: "优先查找论文正式发表版，核验全文、双语命名、归档并导入 Zotero"
+  default_prompt: "用 $zotero-paper-import 查找论文正式发表版，归档并导入 Zotero：<标题、DOI 或 arXiv 链接>"

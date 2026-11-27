@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+settings.toml
+.env
+.env.*
+*.dpapi
+*.log
+work/
+*.pdf
+*.sqlite
+paper.json

@@ -1,0 +1,13 @@
+# 可选：复制到 %LOCALAPPDATA%/Codex/zotero-paper-import/settings.toml 后编辑。
+# 此文件是示例，不包含或接收 API 密钥。
+archive_dir = '~/Documents/Original_pdf'
+
+# 只做原文入库：保留下列注释即可；使用对照流程时取消对应注释并改成本机路径。
+[pdf2zh]
+# profile_dir = '%APPDATA%/Zotero/Zotero/Profiles/替换成你的Profile目录'
+# output_dir = 'C:/Tools/pdf2zh-server/translated'
+# port = 8890
+
+# 默认手动启动 Server；若希望自动启动，先检查自己的批处理内容，再填入两项。
+# launcher_path = 'C:/Tools/PDF2zh/start-server.bat'
+# launcher_sha256 = '替换为已人工核对脚本的64位SHA256'
