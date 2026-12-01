@@ -440,7 +440,7 @@ def discover(args):
         old = read_job(args.job)
         if (old["doi"], canonical(old["title"])) != (chosen["doi"], canonical(chosen["title"])):
             raise ValueError("工作目录已有另一篇论文；请为本篇创建独立的 --job。")
-        for k in ("pdf", "archive", "zotero"):
+        for k in ("pdf", "archive", "zotero", "title_zh"):
             if k in old:
                 chosen[k] = old[k]
     write_job(args.job, chosen)
@@ -663,6 +663,7 @@ def shorten(s, n):
 def archive(args):
     archive_path = archive_dir()
     paper = read_job(args.job)
+    title_zh = " ".join((args.title_zh or paper.get("title_zh") or "").split())
     pdf = paper.get("pdf")
     if not pdf:
         raise ValueError("请先核验并下载 PDF")
@@ -676,7 +677,7 @@ def archive(args):
             raise ValueError("--reuse 必须是真实存档目录内与已核验 PDF 完全相同的文件")
         target = old
     else:
-        primary = filename_stem(args.title_zh or "")
+        primary = filename_stem(title_zh)
         original = filename_stem(paper["title"])
         if not primary:
             raise ValueError("请用 --title-zh 提供中文题名")
@@ -699,6 +700,8 @@ def archive(args):
         if digest(target) != pdf["sha256"]:
             raise ValueError("存档路径已有不同文件，未覆盖")
     paper["archive"] = {"path": str(target), "sha256": pdf["sha256"]}
+    if title_zh:
+        paper["title_zh"] = title_zh
     write_job(args.job, paper)
     report(status="archived", **paper["archive"])
 

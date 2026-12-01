@@ -16,7 +16,7 @@
 | Multi-source discovery | Searches Crossref, DataCite, Europe PMC, OpenAlex, Semantic Scholar, and Unpaywall when available. Supports multiple papers in a single request. |
 | Published version first | Looks for the same paper's official journal or conference proceedings edition, even when the input is an arXiv link. Falls back to a verified accepted manuscript or preprint and reports the version actually obtained. |
 | PDF verification | Checks readability, paper identity, and extractable content. Filters out login pages, abstracts, corrections, and supplementary materials. Supports manual verification for difficult PDFs. |
-| Bilingual naming and archiving | Saves papers in a configurable directory using `Chinese title (Original title).pdf`, with protection against overwriting different files. |
+| Bilingual titles and archiving | Saves papers with `Chinese title (Original title).pdf` filenames and writes the full bilingual title into new Zotero records. Verifies the displayed title through the local API. |
 | Zotero integration | Detects existing records, uses the current library's collections, and imports verified PDF attachments. Supports adding a missing PDF to an existing item. |
 | Import verification | Reads back the parent item and actual attachment, checks the file, and reports the stage of any incomplete import. |
 | Optional bilingual translation | Uses the official PDF2zh-next CLI to generate a side-by-side English–Chinese PDF in the background, attaches it to the same Zotero item, and verifies it. The Zotero PDF2zh menu is also supported. |

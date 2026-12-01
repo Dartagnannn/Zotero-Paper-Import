@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import secrets
 import sys
+import unicodedata
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import (HTTPRedirectHandler, ProxyHandler, Request, build_opener,
@@ -263,12 +264,39 @@ def item_doi(d):
     return doi_value(d.get("DOI")) or (doi_value(m.group(1)) if m else "")
 
 
+def display_title(paper):
+    original = paper["title"]
+    translated = " ".join((paper.get("title_zh") or "").split())
+    if not canonical(translated):
+        raise ValueError("新建题录需要完整中文译名。请先用 paper.py archive --title-zh 提供译名；已有存档可加 --reuse。")
+    if canonical(translated) == canonical(original):
+        return original
+    return f"{translated} ({original})"
+
+
+def original_title_matches(actual, original):
+    actual = unicodedata.normalize("NFKC", actual or "").strip()
+    expected = canonical(original)
+    if not expected:
+        return False
+    if canonical(actual) == expected:
+        return True
+    # The original title itself may contain parentheses. Match its entire
+    # suffix, and require a Chinese prefix as used by this workflow.
+    if actual.endswith(")"):
+        for match in re.finditer(r"\(", actual):
+            if (re.search(r"[\u3400-\u9fff]", actual[:match.start()])
+                    and canonical(actual[match.end():-1]) == expected):
+                return True
+    return False
+
+
 def matches(items, paper):
-    doi, title = paper["doi"], canonical(paper["title"])
+    doi = paper["doi"]
     exact = [x for x in items if doi and item_doi(x) == doi]
     if exact:
         return exact
-    return [x for x in items if canonical(x.get("title")) == title
+    return [x for x in items if original_title_matches(x.get("title"), paper["title"])
             and (not doi or not item_doi(x)) and ((x["itemType"] == "preprint") == (paper["kind"] == "preprint"))]
 
 
@@ -278,7 +306,7 @@ def prepare_item(z, paper, collection):
     info = paper["info"]
     venue_key = {"journalArticle":"publicationTitle", "conferencePaper":"proceedingsTitle",
                  "preprint":"repository", "bookSection":"bookTitle", "thesis":"university"}.get(typ)
-    item = {"title":paper["title"], "DOI":paper["doi"], "date":info.get("date") or paper["year"],
+    item = {"title":display_title(paper), "DOI":paper["doi"], "date":info.get("date") or paper["year"],
             "url":"https://doi.org/" + paper["doi"] if paper["doi"] else info.get("publicationUrl"),
             **{k:info.get(k) for k in ("abstractNote","volume","issue","pages","ISSN","publisher")}}
     if venue_key:
@@ -431,6 +459,7 @@ def _import_paper(args, progress):
             d = found[0]
             key = d["key"]
         else:
+            expected_title = display_title(p)
             key = state.get("reserved_parent") or next_key()
             progress.update(stage="create_parent", parent_candidate=key)
             if z.item(key):
@@ -442,6 +471,19 @@ def _import_paper(args, progress):
             d = z.item(key)
             if not d or not matches([d], p):
                 raise ValueError("Zotero 新条目未通过题录核验。")
+            if d.get("title") != expected_title:
+                raise StageError("verify_parent_title", "Zotero 新条目的实际显示标题与完整双语标题不一致。")
+        expected_title = display_title(p) if p.get("title_zh") else None
+        ensure_title = not repair and expected_title and (
+            not found or d.get("title") == p["title"] or d.get("title") == expected_title)
+        if ensure_title and d.get("title") != expected_title:
+            # Upgrade a plain original title during normal import. Leave an
+            # existing custom title and attach-only requests untouched.
+            z.write(f"{LIB}/items/{key}", "PATCH",
+                    {"title":expected_title, "version":d["version"]})
+            d = z.item(key)
+            if not d or d.get("title") != expected_title:
+                raise StageError("verify_parent_title", "双语标题更新后读回不一致。")
         progress.update(item_key=key, parent_verified=True, stage="find_pdf_attachment")
         state["item_key"] = key
         write_job(args.job, p)
@@ -500,10 +542,14 @@ def _import_paper(args, progress):
             d = z.item(key)
         if not d or (dest and dest not in d.get("collections", [])):
             raise ValueError("未能验证指定收藏夹的归属")
+        title_verified = (d.get("title") == expected_title) if expected_title else None
+        if ensure_title and not title_verified:
+            raise StageError("verify_parent_title", "导入完成后双语标题读回不一致。")
         state["attachment_key"] = attachment
         state["verified"] = True
         write_job(args.job, p)
-        report(status=result, complete=True, title=d["title"], doi=p["doi"], item_key=key,
+        report(status=result, complete=True, title=d["title"], original_title=p["title"],
+               expected_title=expected_title, title_verified=title_verified, doi=p["doi"], item_key=key,
                item_link=f"zotero://select/library/items/{key}", attachment_key=attachment,
                pdf_link=f"zotero://open-pdf/library/items/{attachment}", pages=pages,
                pdf_version=p["pdf"].get("version", "unknown"),
